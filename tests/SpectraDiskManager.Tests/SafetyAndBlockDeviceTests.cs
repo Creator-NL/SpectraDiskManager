@@ -109,9 +109,13 @@ public sealed class SafetyAndBlockDeviceTests
         Assert.Equal(17, idx);
         Assert.False(DevicePathGuard.TryParsePhysicalDrive(@"\\.\C:", out _));
 
-        // Regression test: Path.GetFileName(@"\\.\PhysicalDrive1") returns "" on Windows; SafeDisplayFileName must not!
+        // Regression test: Path.GetFileName(@"\\.\PhysicalDrive1") returns "" on Windows,
+        // and Path.GetFileName(@"E:\Images\disk0.img") does not split '\' on Linux; SafeDisplayFileName handles both!
         Assert.Equal("PhysicalDrive1", DevicePathGuard.SafeDisplayFileName(@"\\.\PhysicalDrive1"));
         Assert.Equal("disk0.img", DevicePathGuard.SafeDisplayFileName(@"E:\Images\disk0.img"));
+        Assert.Equal("disk0.img", DevicePathGuard.SafeDisplayFileName("/mnt/recovery/disk0.img"));
+        Assert.Equal("disk", DevicePathGuard.SafeDisplayFileName(@"E:\"));
+        Assert.True(DevicePathGuard.LooksLikeDevicePath(@"C:\Recovery\CON.txt"));
     }
 
     private sealed class SingleBadSectorDevice(byte[] data, long badOffset) : IBlockDevice

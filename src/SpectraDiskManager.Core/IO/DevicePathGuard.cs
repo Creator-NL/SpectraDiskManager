@@ -60,7 +60,8 @@ public static partial class DevicePathGuard
         if (p.Contains("GLOBALROOT", StringComparison.OrdinalIgnoreCase))
             return true;
 
-        string name = Path.GetFileNameWithoutExtension(p.TrimEnd('\\'));
+        string leaf = ExtractLeafSegment(p);
+        string name = Path.GetFileNameWithoutExtension(leaf);
         return ReservedDosNames.Contains(name);
     }
 
@@ -74,9 +75,9 @@ public static partial class DevicePathGuard
     }
 
     /// <summary>
-    /// Returns a clean file-system-safe leaf name for either a regular file path or a Win32 device path.
-    /// Unlike <see cref="Path.GetFileName(string)"/> (which returns an empty string for <c>\\.\PhysicalDriveN</c>),
-    /// this returns <c>PhysicalDriveN</c> cleanly.
+    /// Returns a clean file-system-safe leaf name for either a regular file path (Windows or POSIX) or a Win32 device path.
+    /// Unlike <see cref="Path.GetFileName(string)"/> (which returns an empty string for <c>\\.\PhysicalDriveN</c> on Windows
+    /// and fails to split Windows backslashes on Linux), this returns a clean leaf name on every OS.
     /// </summary>
     public static string SafeDisplayFileName(string? path)
     {
@@ -94,11 +95,24 @@ public static partial class DevicePathGuard
                 stripped = stripped[4..];
             stripped = stripped.Trim('\\', ':');
             char[] invalid = Path.GetInvalidFileNameChars();
-            var clean = new string(stripped.Select(c => Array.IndexOf(invalid, c) >= 0 ? '_' : c).ToArray()).Trim('_');
+            var clean = new string(stripped.Select(c => IsInvalidLeafChar(c, invalid) ? '_' : c).ToArray()).Trim('_');
             return clean.Length > 0 ? clean : "device";
         }
 
-        string file = Path.GetFileName(trimmed);
-        return string.IsNullOrWhiteSpace(file) ? "disk" : file;
+        string file = ExtractLeafSegment(trimmed);
+        if (string.IsNullOrWhiteSpace(file) || file.EndsWith(':'))
+            return "disk";
+
+        return file;
     }
+
+    private static string ExtractLeafSegment(string path)
+    {
+        string trimmed = path.TrimEnd('\\', '/');
+        int sep = trimmed.LastIndexOfAny(['\\', '/']);
+        return sep >= 0 ? trimmed[(sep + 1)..] : trimmed;
+    }
+
+    private static bool IsInvalidLeafChar(char c, char[] platformInvalid)
+        => c is '\\' or '/' or ':' or '*' or '?' or '"' or '<' or '>' or '|' || Array.IndexOf(platformInvalid, c) >= 0;
 }
