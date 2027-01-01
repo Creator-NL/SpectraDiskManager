@@ -1,0 +1,1046 @@
+<Window x:Class="SpectraDiskManager.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SpectraDiskManager.App.Controls"
+        Title="SpectraDiskManager v1.0.0-beta.1 (BETA) — Biohazard Corp"
+        Icon="app.ico"
+        Width="1460" Height="900"
+        MinWidth="1120" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}"
+        Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI">
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="2"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- ============================================================ TOP HEADER BAR -->
+    <Border Grid.Row="0" Background="{StaticResource Panel}" Padding="16,10">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="34" Height="34" CornerRadius="6" Background="#0D192B"
+                  BorderBrush="{StaticResource Cyan}" BorderThickness="1.5" Margin="0,0,12,0">
+            <TextBlock Text="SD" Foreground="{StaticResource Cyan}" FontWeight="Bold" FontSize="14"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="SPECTRA DISK MANAGER"
+                         Foreground="{StaticResource BrandGradient}"
+                         FontSize="17" FontWeight="Bold"/>
+              <Border Background="#2D200A" BorderBrush="{StaticResource Amber}" BorderThickness="1"
+                      CornerRadius="3" Padding="6,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="v1.0.0-beta.1 • BETA" Foreground="{StaticResource Amber}" FontSize="10" FontWeight="Bold"/>
+              </Border>
+            </StackPanel>
+            <TextBlock Text="BIOHAZARD CORP  •  READ-ONLY FORENSIC RECOVERY, USB BENCH &amp; BAD-SECTOR WORKSTATION"
+                       Foreground="{StaticResource Muted}" FontSize="10.5" Margin="0,1,0,0"/>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Background="#0B2720" BorderBrush="{StaticResource Green}" BorderThickness="1"
+                  CornerRadius="4" Padding="9,4" Margin="0,0,8,0"
+                  ToolTip="Every physical drive is opened strictly with GENERIC_READ or query-only access. Source disks are never modified.">
+            <TextBlock Text="● STRICT READ-ONLY SOURCE" Foreground="{StaticResource Green}"
+                       FontSize="11" FontWeight="SemiBold"/>
+          </Border>
+
+          <Border x:Name="ElevationBadge" Background="#0E2538" BorderBrush="{StaticResource Cyan}"
+                  BorderThickness="1" CornerRadius="4" Padding="9,4" Margin="0,0,10,0">
+            <TextBlock x:Name="ElevationText" Text="ADMIN ELEVATED" Foreground="{StaticResource Cyan}"
+                       FontSize="11" FontWeight="SemiBold"/>
+          </Border>
+
+          <Button x:Name="ExportCaseReportButton" Content="Export Case Report" Margin="0,0,8,0"
+                  ToolTip="Exports a complete forensic &amp; bench case dossier (Markdown or JSON) combining drive identity, S.M.A.R.T., USB/SCSI diagnostics, partitions, speed profile, and hashes."
+                  Click="OnExportCaseReportClick"/>
+          <Button x:Name="CreatePracticeImageButton" Content="Create Practice Image" Margin="0,0,8,0"
+                  ToolTip="Generates a safe 16 MiB synthetic .img + .map file with GPT, FAT16, exFAT, a lost NTFS partition, deleted files, and carvable images so you can test every feature without touching your real disks."
+                  Click="OnCreatePracticeImageClick"/>
+          <Button x:Name="OpenImageButton" Content="Open Disk Image..." Style="{StaticResource PurpleButton}"
+                  Margin="0,0,8,0" Click="OnOpenImageClick"/>
+          <Button x:Name="RefreshDrivesButton" Content="Refresh Drives" Style="{StaticResource PrimaryButton}"
+                  Click="OnRefreshDrivesClick"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Cyberpunk accent glow bar -->
+    <Rectangle Grid.Row="1" Fill="{StaticResource AccentLineGradient}"/>
+
+    <!-- ============================================================ MAIN WORKSPACE -->
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="300" MinWidth="240" MaxWidth="440"/>
+        <ColumnDefinition Width="4"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- LEFT DRIVE RAIL -->
+      <Border Grid.Column="0" Background="{StaticResource Panel}" BorderBrush="{StaticResource BorderBrushDark}"
+              BorderThickness="0,0,1,0" Padding="10">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="PHYSICAL DRIVES &amp; USB" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="DriveCountText" Text="0 devices" DockPanel.Dock="Right"
+                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Foreground="{StaticResource Muted}" FontSize="11"/>
+          </DockPanel>
+
+          <ListBox x:Name="DriveListBox" Grid.Row="1" SelectionChanged="OnDriveSelectionChanged"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="2">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                      <Border x:Name="Bd" Background="#0F1424" BorderBrush="#1F2A48" BorderThickness="1"
+                              CornerRadius="5" Padding="10,8" Cursor="Hand">
+                        <ContentPresenter/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Bd" Property="Background" Value="#161E36"/>
+                          <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderBright}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                          <Setter TargetName="Bd" Property="Background" Value="#1A183B"/>
+                          <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Cyan}"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                      <Border Background="#121A2E" BorderBrush="{Binding BusBrush}" BorderThickness="1"
+                              CornerRadius="3" Padding="5,1" Margin="0,0,4,0">
+                        <TextBlock Text="{Binding BusLabel}" Foreground="{Binding BusBrush}" FontSize="9.5" FontWeight="Bold"/>
+                      </Border>
+                      <Border Background="#2B1438" BorderBrush="{StaticResource Magenta}" BorderThickness="1"
+                              CornerRadius="3" Padding="5,1">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding HasSystemTag}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding SystemTag}" Foreground="{StaticResource Magenta}" FontSize="9.5" FontWeight="Bold"/>
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource Text}"
+                               FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
+                  <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Muted}" FontSize="11"
+                             Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                  <DockPanel Margin="0,3,0,0">
+                    <TextBlock Text="{Binding Info.DevicePath}" Foreground="#5C6C94" FontFamily="Consolas"
+                               FontSize="10" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding VolumesText}" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                               Foreground="{StaticResource Cyan}" FontSize="10.5" FontWeight="SemiBold"/>
+                  </DockPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Grid.Row="2" Background="#0C1120" BorderBrush="{StaticResource BorderBrushDark}"
+                  BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0">
+            <TextBlock TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource Muted}">
+              Tip: Click "Create Practice Image" to safely explore all recovery tools without touching your main SSDs, or open USB Bench to monitor flaky USB hardware live.
+            </TextBlock>
+          </Border>
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="{StaticResource Bg}"/>
+
+      <!-- RIGHT WORKSPACE TABS -->
+      <TabControl x:Name="MainTabs" Grid.Column="2">
+
+        <!-- ======================================================== TAB 0: DRIVE & S.M.A.R.T. -->
+        <TabItem Header="Drive &amp; S.M.A.R.T.">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Drive Identity Summary Card -->
+            <Border Grid.Row="0" Style="{StaticResource CyberCard}" Margin="0,0,0,10">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="1.1*"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                  <TextBlock Text="SELECTED DEVICE" Style="{StaticResource SectionHeader}"/>
+                  <TextBlock x:Name="DriveNameText" Text="No drive selected" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="DrivePathText" Text="-" FontFamily="Consolas" Foreground="{StaticResource Cyan}" FontSize="11.5" Margin="0,3,0,0"/>
+                  <TextBlock x:Name="DriveBusMediaText" Text="-" Foreground="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                  <TextBlock Text="IDENTITY &amp; BUS" Style="{StaticResource SectionHeader}"/>
+                  <TextBlock x:Name="DriveSerialText" Text="Serial: -" FontFamily="Consolas" FontSize="11.5"/>
+                  <TextBlock x:Name="DriveFirmwareText" Text="Firmware: -" FontFamily="Consolas" FontSize="11.5" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="DriveUsbIdText" Text="USB / Adapter: -" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource Purple}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                  <TextBlock Text="GEOMETRY &amp; VOLUMES" Style="{StaticResource SectionHeader}"/>
+                  <TextBlock x:Name="DriveCapacityText" Text="Capacity: -" FontSize="11.5"/>
+                  <TextBlock x:Name="DriveSectorsText" Text="Sectors: -" FontFamily="Consolas" FontSize="11.5" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="DriveVolumesText" Text="Volumes: -" FontSize="11.5" Foreground="{StaticResource Cyan}" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                  <Button Content="Refresh S.M.A.R.T." Style="{StaticResource PrimaryButton}" Margin="0,0,0,5" Click="OnRefreshSmartClick"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                    <Button x:Name="HashDriveButton" Content="Hash SHA-256" Style="{StaticResource PurpleButton}" Margin="0,0,5,0" Click="OnHashSelectedClick"/>
+                    <Button x:Name="SpeedCurveButton" Content="Read-Speed Curve" Click="OnRunReadSpeedCurveClick"
+                            ToolTip="Strictly read-only 32-zone sequential speed probe across 0%..100% of the drive/image to spot degraded NAND or slow platter zones."/>
+                  </StackPanel>
+                  <Button Content="Export S.M.A.R.T. (.txt)" Click="OnExportSmartClick"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Health Verdict Strip -->
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210"/>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+
+              <Border x:Name="SmartHealthCard" Grid.Column="0" Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="HEALTH STATUS" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="SmartStatusText" Text="UNKNOWN" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Muted}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="1" Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="TEMPERATURE" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="SmartTempText" Text="-- °C" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Cyan}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="2" Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="POWER-ON HOURS" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="SmartPohText" Text="--" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Purple}" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="3" Style="{StaticResource StatCard}">
+                <StackPanel>
+                  <TextBlock Text="TELEMETRY SOURCE &amp; DIAGNOSTICS" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="SmartSourceText" Text="-" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Text}" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="SmartSummaryFindingText" Text="Select a physical drive to read S.M.A.R.T. health attributes."
+                             FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Streaming Forensic Hash Output Card (visible when hashing or after hash) -->
+            <Border x:Name="HashResultCard" Grid.Row="2" Style="{StaticResource StatCard}" BorderBrush="{StaticResource Purple}" Margin="0,0,0,10" Visibility="Collapsed">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                  <TextBlock x:Name="HashTitleText" Text="FORENSIC HASH" Style="{StaticResource SectionHeader}" Foreground="{StaticResource Purple}" Margin="0"/>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelHashButton" Content="Stop Hash" Style="{StaticResource DangerButton}" Padding="8,2" FontSize="10.5" Visibility="Collapsed" Margin="0,0,6,0" Click="OnCancelHashClick"/>
+                    <Button x:Name="SaveHashManifestButton" Content="Save .sha256 Manifest" Padding="8,2" FontSize="10.5" IsEnabled="False" Click="OnSaveHashManifestClick"/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel Grid.Row="1">
+                  <ProgressBar x:Name="HashProgressBar" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,5"/>
+                  <TextBox x:Name="HashValuesBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                           Foreground="{StaticResource Cyan}" Background="{StaticResource ConsoleBg}" BorderThickness="0" Padding="4,2"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Read-Only 32-Zone Read-Speed Curve Panel -->
+            <Border x:Name="SpeedCurveCard" Grid.Row="3" Style="{StaticResource StatCard}" BorderBrush="{StaticResource Cyan}" Margin="0,0,0,10" Visibility="Collapsed">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                  <TextBlock x:Name="SpeedCurveTitleText" Text="READ-SPEED CURVE (READ-ONLY)" Style="{StaticResource SectionHeader}" Margin="0"/>
+                  <Button x:Name="CancelSpeedCurveButton" Content="Stop" Style="{StaticResource DangerButton}" Padding="8,2" FontSize="10.5"
+                          DockPanel.Dock="Right" Visibility="Collapsed" Click="OnCancelSpeedCurveClick"/>
+                </DockPanel>
+                <controls:ReadSpeedChartControl x:Name="SpeedChart" Grid.Row="1"/>
+              </Grid>
+            </Border>
+
+            <!-- Detailed Findings Box -->
+            <Border x:Name="SmartFindingsPanel" Grid.Row="4" Style="{StaticResource StatCard}" Margin="0,0,0,10" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="HEALTH FINDINGS" Style="{StaticResource SectionHeader}"/>
+                <ItemsControl x:Name="SmartFindingsList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" FontSize="11.5" Foreground="{StaticResource Amber}" TextWrapping="Wrap" Margin="0,1"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- S.M.A.R.T. / NVMe Attributes DataGrid -->
+            <DataGrid x:Name="SmartGrid" Grid.Row="5">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="66" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="Attribute / Metric" Binding="{Binding Name}" Width="260"/>
+                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="95"/>
+                <DataGridTextColumn Header="Current" Binding="{Binding Current}" Width="68"/>
+                <DataGridTextColumn Header="Worst" Binding="{Binding Worst}" Width="64"/>
+                <DataGridTextColumn Header="Threshold" Binding="{Binding Threshold}" Width="76"/>
+                <DataGridTextColumn Header="Value / Decoded" Binding="{Binding RawDisplay}" Width="190" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="Raw (Hex)" Binding="{Binding RawHex}" Width="125" FontFamily="Consolas"/>
+                <DataGridTemplateColumn Header="Status" Width="*">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Status}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold"/>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 1: USB BENCH & DIAGNOSTICS -->
+        <TabItem Header="USB Bench &amp; Diagnostics">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="1.35*"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="1.0*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Bench Toolbar + Quick SCSI Sense Decoder -->
+            <Border Grid.Row="0" Style="{StaticResource CyberCard}" Padding="12,9" Margin="0,0,0,8">
+              <DockPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="ScanUsbBenchButton" Content="Scan USB &amp; Storage Bus" Style="{StaticResource PrimaryButton}"
+                          Margin="0,0,10,0" Click="OnScanUsbBenchClick"/>
+                  <CheckBox x:Name="AutoRefreshHotPlugCheck" Content="Auto-Refresh on Hot-Plug" IsChecked="True" Margin="0,0,12,0"/>
+                  <Button Content="Export Bench Report (.txt)" Click="OnExportBenchReportClick"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <TextBlock Text="SCSI Sense Decoder (SK ASC ASCQ):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,6,0"/>
+                  <TextBox x:Name="SenseInputBox" Text="02 3A 00" Width="92" FontFamily="Consolas" Margin="0,0,6,0"
+                           ToolTip="Enter 3 hex bytes (SenseKey ASC ASCQ), e.g. '02 3A 00' (No Media), '03 11 00' (Unrecovered Read), '07 27 00' (Write Protect)"/>
+                  <Button Content="Decode" Style="{StaticResource PurpleButton}" Padding="10,4" Click="OnDecodeSenseClick"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- USB / Storage Bus Devices Grid (includes Code 10 / Code 43 / ROM-mode USB sticks!) -->
+            <DataGrid x:Name="UsbBenchGrid" Grid.Row="1" Margin="0,0,0,8" SelectionMode="Single"
+                      SelectionChanged="OnUsbBenchSelectionChanged">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Bus / Media Status" Width="210">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Status}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="VID:PID" Binding="{Binding VidPid}" Width="88" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor}" Width="165"/>
+                <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="210"/>
+                <DataGridTextColumn Header="Physical Drive" Binding="{Binding DiskPath}" Width="145" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="WP Lock" Binding="{Binding WriteProtect}" Width="84"/>
+                <DataGridTextColumn Header="SCSI Sense" Binding="{Binding SenseCode}" Width="145" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="Controller / Bench Hint" Binding="{Binding ControllerHint}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Selected Device / Sense Detail Diagnosis Card -->
+            <Border Grid.Row="2" Style="{StaticResource CyberCard}" Padding="12,9" Margin="0,0,0,8">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="1.2*"/>
+                  <ColumnDefinition Width="1.5*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                  <TextBlock Text="HARDWARE / PNP &amp; SCSI VPD DETAILS" Style="{StaticResource SectionHeader}"/>
+                  <TextBlock x:Name="BenchPnpText" Text="PNP ID: Select a device above or plug in a USB drive" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource Text}" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="BenchUsbParentText" Text="USB Parent: -" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource Cyan}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="BenchVpdAdapterText" Text="VPD 0x83 / Adapter: -" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="BENCH DIAGNOSIS &amp; TROUBLESHOOTING ADVICE" Style="{StaticResource SectionHeader}" Foreground="{StaticResource Purple}"/>
+                  <TextBlock x:Name="BenchSenseTitleText" Text="-" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource Amber}" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="BenchAdviceText" Text="Plug a USB stick in or select any enumerated storage controller to see VID/PID, SCSI sense status, write-protect lock state, and bench hints."
+                             FontSize="11.5" Foreground="{StaticResource Text}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Live WM_DEVICECHANGE Hot-Plug & Drop-Out Timeline -->
+            <Border Grid.Row="3" Style="{StaticResource CyberCard}" Padding="10,8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                  <TextBlock Text="LIVE HOT-PLUG &amp; DROP-OUT MONITOR (WM_DEVICECHANGE)" Style="{StaticResource SectionHeader}" Margin="0"/>
+                  <Button Content="Clear Log" DockPanel.Dock="Right" Padding="8,2" FontSize="10.5" Click="OnClearHotPlugLogClick"/>
+                </DockPanel>
+                <ListBox x:Name="HotPlugLogList" Grid.Row="1" FontFamily="Consolas" FontSize="11.5">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Time}" Foreground="{StaticResource Muted}" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding EventType}" Foreground="{Binding EventBrush}" FontWeight="Bold" Width="74"/>
+                        <TextBlock Text="{Binding VidPid}" Foreground="{StaticResource Cyan}" Width="88"/>
+                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Text}"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </Border>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 2: BAD-SECTOR IMAGER -->
+        <TabItem Header="Bad-Sector Imager">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="2.1*"/>
+              <RowDefinition Height="1.0*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Imager Configuration Card -->
+            <Border Grid.Row="0" Style="{StaticResource CyberCard}" Margin="0,0,0,8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Row 0: Paths -->
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="105"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+
+                  <TextBlock Grid.Column="0" Text="Target Image (.img):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11.5"/>
+                  <TextBox x:Name="ImagePathBox" Grid.Column="1" Margin="0,0,6,0" FontFamily="Consolas" FontSize="11.5"/>
+                  <Button x:Name="BrowseImageButton" Grid.Column="2" Content="Browse..." Click="OnBrowseImagePathClick"/>
+
+                  <TextBlock Grid.Column="4" Text="Rescue Map (.map):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11.5"/>
+                  <TextBox x:Name="MapPathBox" Grid.Column="5" Margin="0,0,6,0" FontFamily="Consolas" FontSize="11.5"/>
+                  <Button x:Name="BrowseMapButton" Grid.Column="6" Content="Browse..." Click="OnBrowseMapPathClick"/>
+                </Grid>
+
+                <!-- Row 1: Adaptive Multi-Pass Options -->
+                <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                  <CheckBox x:Name="ScanOnlyCheck" Content="Scan-Only" Margin="0,0,12,4"
+                            ToolTip="Builds the live heatmap and mapfile without writing a destination image file."
+                            Checked="OnScanOnlyToggled" Unchecked="OnScanOnlyToggled"/>
+
+                  <TextBlock Text="Block:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,4,4"/>
+                  <ComboBox x:Name="BlockSizeCombo" Width="88" Margin="0,0,12,4" SelectedIndex="1">
+                    <ComboBoxItem Content="64 KiB" Tag="65536"/>
+                    <ComboBoxItem Content="128 KiB" Tag="131072"/>
+                    <ComboBoxItem Content="512 KiB" Tag="524288"/>
+                    <ComboBoxItem Content="1 MiB" Tag="1048576"/>
+                  </ComboBox>
+
+                  <CheckBox x:Name="SkipOnErrorCheck" Content="Skip-on-Error" IsChecked="True" Margin="0,0,10,4"/>
+                  <CheckBox x:Name="ReversePass1Check" Content="Reverse Pass 1" IsChecked="False" Margin="0,0,10,4"
+                            ToolTip="Reads Pass 1 backward from the end of the disk toward LBA 0 — ideal when the start of the drive is severely damaged."/>
+                  <CheckBox x:Name="TrimCheck" Content="Trim" IsChecked="True" Margin="0,0,10,4"/>
+                  <CheckBox x:Name="ScrapeCheck" Content="Scrape" IsChecked="True" Margin="0,0,10,4"/>
+
+                  <TextBlock Text="Retries:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,4,4"/>
+                  <ComboBox x:Name="RetriesCombo" Width="54" Margin="0,0,12,4" SelectedIndex="1">
+                    <ComboBoxItem Content="0" Tag="0"/>
+                    <ComboBoxItem Content="1" Tag="1"/>
+                    <ComboBoxItem Content="2" Tag="2"/>
+                    <ComboBoxItem Content="3" Tag="3"/>
+                    <ComboBoxItem Content="5" Tag="5"/>
+                  </ComboBox>
+
+                  <TextBlock Text="Slow Skip:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,4,4"/>
+                  <ComboBox x:Name="SlowSkipCombo" Width="84" Margin="0,0,12,4" SelectedIndex="0"
+                            ToolTip="If a Pass 1 read takes longer than this threshold (stalling NAND/head), skip ahead immediately.">
+                    <ComboBoxItem Content="Off" Tag="0"/>
+                    <ComboBoxItem Content="1000 ms" Tag="1000"/>
+                    <ComboBoxItem Content="2000 ms" Tag="2000"/>
+                    <ComboBoxItem Content="5000 ms" Tag="5000"/>
+                  </ComboBox>
+
+                  <TextBlock Text="Auto-Pause Errs:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,4,4"/>
+                  <ComboBox x:Name="MaxConsecErrorsCombo" Width="64" Margin="0,0,0,4" SelectedIndex="2"
+                            ToolTip="Automatically pause and save mapfile after this many consecutive errors (protects dropping USB sticks).">
+                    <ComboBoxItem Content="Off" Tag="0"/>
+                    <ComboBoxItem Content="25" Tag="25"/>
+                    <ComboBoxItem Content="50" Tag="50"/>
+                    <ComboBoxItem Content="100" Tag="100"/>
+                  </ComboBox>
+                </WrapPanel>
+
+                <!-- Row 2: Action buttons -->
+                <DockPanel Grid.Row="2">
+                  <WrapPanel Orientation="Horizontal">
+                    <Button x:Name="StartImagingButton" Content="▶ Start / Resume Imaging" Style="{StaticResource PrimaryButton}"
+                            Margin="0,0,6,0" Click="OnStartImagingClick"/>
+                    <Button x:Name="PauseImagingButton" Content="⏸ Pause &amp; Save Map" Style="{StaticResource DangerButton}"
+                            IsEnabled="False" Margin="0,0,6,0" Click="OnPauseImagingClick"/>
+                    <Button x:Name="LoadMapButton" Content="Load Map..." Margin="0,0,6,0" Click="OnLoadMapClick"/>
+                    <Button x:Name="ExportBadLbasButton" Content="Export Bad LBAs..." Margin="0,0,6,0" Click="OnExportBadLbasClick"/>
+                    <Button x:Name="HashOutputImageButton" Content="Hash Image" Margin="0,0,6,0" IsEnabled="False" Click="OnHashOutputImageClick"/>
+                    <Button x:Name="OpenOutputImageButton" Content="Analyze Image →" Style="{StaticResource PurpleButton}"
+                            IsEnabled="False" Click="OnOpenOutputImageClick"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="ImagerPhaseText" Text="Idle — ready to image" DockPanel.Dock="Right"
+                             HorizontalAlignment="Right" VerticalAlignment="Center"
+                             Foreground="{StaticResource Cyan}" FontWeight="SemiBold" FontSize="12"/>
+                </DockPanel>
+              </Grid>
+            </Border>
+
+            <!-- Live Telemetry Cards & Progress -->
+            <Grid Grid.Row="1" Margin="0,0,0,8">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+
+              <UniformGrid Grid.Row="0" Columns="6" Margin="0,0,0,6">
+                <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="RESCUED" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatRescuedText" Text="0.00%" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Cyan}"/>
+                    <TextBlock x:Name="StatRescuedBytesText" Text="0 B" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="THROUGHPUT" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatRateText" Text="--" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Green}"/>
+                    <TextBlock x:Name="StatElapsedText" Text="00:00:00" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="NON-TRIED" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatNonTriedText" Text="0 B" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Text}"/>
+                    <TextBlock Text="Remaining sweep" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="TRIM / SCRAPE" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatTrimScrapeText" Text="0 B / 0 B" FontSize="14" FontWeight="Bold" Foreground="{StaticResource Amber}"/>
+                    <TextBlock x:Name="StatSlowSkipsText" Text="Slow skips: 0" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="BAD SECTORS" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatBadBytesText" Text="0 B" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Red}"/>
+                    <TextBlock x:Name="StatBadAreasText" Text="0 bad areas" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                  <StackPanel>
+                    <TextBlock Text="READ ERRORS" Style="{StaticResource MutedLabel}"/>
+                    <TextBlock x:Name="StatErrorsText" Text="0" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Purple}"/>
+                    <TextBlock x:Name="StatHeadPosText" Text="Pos: 0x0" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+
+              <ProgressBar x:Name="ImagerProgressBar" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Height="10"/>
+            </Grid>
+
+            <!-- Live Sector Heatmap Card -->
+            <Border Grid.Row="2" Style="{StaticResource CyberCard}" Margin="0,0,0,8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                  <TextBlock Text="LIVE SECTOR HEATMAP (CLICK ANY CELL TO INSPECT LBA)" Style="{StaticResource SectionHeader}" Margin="0"/>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Rectangle Width="10" Height="10" Fill="#161F36" Stroke="#35456E" Margin="0,0,4,0"/>
+                    <TextBlock Text="Non-tried" FontSize="10.5" Foreground="{StaticResource Muted}" Margin="0,0,10,0"/>
+                    <Rectangle Width="10" Height="10" Fill="#00E5FF" Margin="0,0,4,0"/>
+                    <TextBlock Text="Rescued" FontSize="10.5" Foreground="{StaticResource Cyan}" Margin="0,0,10,0"/>
+                    <Rectangle Width="10" Height="10" Fill="#FFB020" Margin="0,0,4,0"/>
+                    <TextBlock Text="Non-trimmed" FontSize="10.5" Foreground="{StaticResource Amber}" Margin="0,0,10,0"/>
+                    <Rectangle Width="10" Height="10" Fill="#B44CFF" Margin="0,0,4,0"/>
+                    <TextBlock Text="Non-scraped" FontSize="10.5" Foreground="{StaticResource Purple}" Margin="0,0,10,0"/>
+                    <Rectangle Width="10" Height="10" Fill="#FF3860" Margin="0,0,4,0"/>
+                    <TextBlock Text="Bad sector" FontSize="10.5" Foreground="{StaticResource Red}" Margin="0,0,10,0"/>
+                    <Rectangle Width="10" Height="10" Fill="#FFFFFF" Stroke="#FF2BD6" StrokeThickness="2" Margin="0,0,4,0"/>
+                    <TextBlock Text="Head" FontSize="10.5" Foreground="{StaticResource Magenta}"/>
+                  </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="1" Background="{StaticResource ConsoleBg}" BorderBrush="{StaticResource BorderBrushDark}"
+                        BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                  <controls:SectorHeatmapControl x:Name="Heatmap"/>
+                </Border>
+              </Grid>
+            </Border>
+
+            <!-- Live Imager Log -->
+            <Border Grid.Row="3" Style="{StaticResource CyberCard}" Padding="10,8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="IMAGING LOG" Style="{StaticResource SectionHeader}"/>
+                <ListBox x:Name="ImagerLogList" Grid.Row="1" FontFamily="Consolas" FontSize="11">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Timestamp}" Foreground="{StaticResource Muted}" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding Level}" Foreground="{Binding LevelBrush}" FontWeight="Bold" Width="62"/>
+                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Text}"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </Border>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 3: PARTITIONS & FILES -->
+        <TabItem Header="Partitions &amp; Files">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="155"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="4"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Partition Scheme Summary -->
+            <Border Grid.Row="0" Style="{StaticResource CyberCard}" Padding="12,9" Margin="0,0,0,8">
+              <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BrowseFsButton" Content="Browse File System" Style="{StaticResource PrimaryButton}"
+                          Margin="0,0,6,0" IsEnabled="False" Click="OnBrowseFsClick"/>
+                  <Button x:Name="DeepMftCarveButton" Content="Deep MFT Carve" Style="{StaticResource PurpleButton}"
+                          Margin="0,0,6,0" IsEnabled="False"
+                          ToolTip="Scans raw sectors of the selected partition (or whole disk) for NTFS FILE records even when $MFT record 0 or boot sector is damaged."
+                          Click="OnDeepMftCarveClick"/>
+                  <Button x:Name="ScanLostPartitionsButton" Content="Scan Lost Partitions" Margin="0,0,6,0"
+                          ToolTip="Hunts across the disk/image for deleted or orphaned NTFS (primary &amp; backup boot sectors), FAT, exFAT, and ext superblocks."
+                          Click="OnScanLostPartitionsClick"/>
+                  <Button x:Name="InspectPartitionHexButton" Content="Boot Hex" Margin="0,0,6,0" IsEnabled="False" Click="OnInspectPartitionHexClick"/>
+                  <Button x:Name="SendPartitionToCarverButton" Content="Carve →" IsEnabled="False" Click="OnSendPartitionToCarverClick"/>
+                </WrapPanel>
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="PartitionSchemeText" Text="Partition table: -" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource Cyan}"/>
+                    <TextBlock x:Name="PartitionIdText" Text="" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="12,2,0,0"/>
+                  </StackPanel>
+                  <TextBlock x:Name="PartitionNotesText" Text="" Foreground="{StaticResource Amber}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- Visual Partition Bar -->
+            <controls:PartitionBarControl x:Name="PartitionBar" Grid.Row="1" Margin="0,0,0,8"/>
+
+            <!-- Partitions Grid -->
+            <DataGrid x:Name="PartitionsGrid" Grid.Row="2" SelectionMode="Single"
+                      SelectionChanged="OnPartitionSelectionChanged"
+                      MouseDoubleClick="OnPartitionDoubleClick">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="42"/>
+                <DataGridTextColumn Header="Name / Label" Binding="{Binding Name}" Width="190"/>
+                <DataGridTextColumn Header="File System" Binding="{Binding FileSystem}" Width="130"/>
+                <DataGridTextColumn Header="Partition Type" Binding="{Binding TypeName}" Width="190"/>
+                <DataGridTextColumn Header="Start LBA" Binding="{Binding StartLba}" Width="115" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="End LBA" Binding="{Binding EndLba}" Width="115" FontFamily="Consolas"/>
+                <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="98"/>
+                <DataGridTextColumn Header="Flags" Binding="{Binding Flags}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Collapsible Lost / Orphaned Partitions Results Strip -->
+            <Border x:Name="LostPartitionsPanel" Grid.Row="3" Style="{StaticResource CyberCard}" BorderBrush="{StaticResource Magenta}"
+                    Padding="10,8" Margin="0,8,0,0" Visibility="Collapsed">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="115"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                  <TextBlock x:Name="LostPartitionsHeaderText" Text="LOST &amp; ORPHANED PARTITION CANDIDATES"
+                             Style="{StaticResource SectionHeader}" Foreground="{StaticResource Magenta}" Margin="0"/>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="MountLostCandidateButton" Content="Browse Candidate Read-Only" Style="{StaticResource PrimaryButton}"
+                            Padding="10,3" FontSize="11" IsEnabled="False" Margin="0,0,6,0" Click="OnMountLostCandidateClick"/>
+                    <Button Content="Close" Padding="8,3" FontSize="11" Click="OnCloseLostPanelClick"/>
+                  </StackPanel>
+                </DockPanel>
+                <DataGrid x:Name="LostPartitionsGrid" Grid.Row="1" SelectionMode="Single"
+                          SelectionChanged="OnLostCandidateSelectionChanged"
+                          MouseDoubleClick="OnLostCandidateDoubleClick">
+                  <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Status" Width="110">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding State}" Foreground="{Binding StateBrush}" FontWeight="Bold" FontSize="11"/>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="File System" Binding="{Binding FileSystem}" Width="110"/>
+                    <DataGridTextColumn Header="Found Via" Binding="{Binding Source}" Width="160"/>
+                    <DataGridTextColumn Header="Start LBA" Binding="{Binding StartLba}" Width="110" FontFamily="Consolas"/>
+                    <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="92"/>
+                    <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="110"/>
+                    <DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="*"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </Grid>
+            </Border>
+
+            <GridSplitter Grid.Row="4" Height="4" HorizontalAlignment="Stretch" Background="{StaticResource Bg}"/>
+
+            <!-- Read-Only File System Browser + Live Preview Split -->
+            <Grid Grid.Row="5">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2.1*" MinWidth="460"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="1.0*" MinWidth="260"/>
+              </Grid.ColumnDefinitions>
+
+              <Border Grid.Column="0" Style="{StaticResource CyberCard}" Padding="10">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+
+                  <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock Text="FILE SYSTEM BROWSER" Style="{StaticResource SectionHeader}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="FsVolumeInfoText" Text="Select a partition and click Browse File System"
+                                 Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                      <Button x:Name="StopFsScanButton" Content="Stop" Style="{StaticResource DangerButton}"
+                              Visibility="Collapsed" Margin="0,0,6,0" Click="OnStopFsScanClick"/>
+                      <Button x:Name="CrossCheckBadSectorsButton" Content="Check Bad Sectors" Margin="0,0,6,0" IsEnabled="False"
+                              ToolTip="Cross-references every file's physical disk extents against a rescue .map file to flag CLEAN vs DAMAGED files."
+                              Click="OnCrossCheckBadSectorsClick"/>
+                      <Button x:Name="ExportImpactCsvButton" Content="Export Impact CSV" Margin="0,0,6,0" Visibility="Collapsed"
+                              Click="OnExportImpactCsvClick"/>
+                      <Button x:Name="ExtractFsButton" Content="Extract Selected..." Style="{StaticResource PrimaryButton}"
+                              IsEnabled="False" Click="OnExtractFsClick"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock Text="Filter:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,5,0"/>
+                      <TextBox x:Name="FsFilterBox" Width="190" Margin="0,0,10,0" TextChanged="OnFsFilterChanged"/>
+                      <CheckBox x:Name="FsIncludeDeletedCheck" Content="Scan Deleted" IsChecked="True" Margin="0,0,10,0"/>
+                      <CheckBox x:Name="FsIncludeSystemCheck" Content="System" IsChecked="False" Margin="0,0,10,0"/>
+                      <CheckBox x:Name="FsDeletedOnlyCheck" Content="Deleted Only" IsChecked="False" Margin="0,0,10,0"
+                                Checked="OnFsFilterChanged" Unchecked="OnFsFilterChanged"/>
+                      <CheckBox x:Name="FsFilesOnlyCheck" Content="Files Only" IsChecked="False"
+                                Checked="OnFsFilterChanged" Unchecked="OnFsFilterChanged"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="FsCountText" Text="0 entries" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Foreground="{StaticResource Cyan}" FontSize="11"/>
+                  </DockPanel>
+
+                  <DataGrid x:Name="FsEntriesGrid" Grid.Row="2" SelectionMode="Extended"
+                            SelectionChanged="OnFsEntrySelectionChanged">
+                    <DataGrid.Columns>
+                      <DataGridTemplateColumn Header="State" Width="68">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Status}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" FontSize="11"/>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTemplateColumn Header="Integrity" Width="96">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding ImpactText}" Foreground="{Binding ImpactBrush}" FontWeight="SemiBold" FontSize="10.5"/>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="44"/>
+                      <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="165"/>
+                      <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="210"/>
+                      <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="82"/>
+                      <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="68" FontFamily="Consolas"/>
+                      <DataGridTextColumn Header="Notes" Binding="{Binding Note}" Width="*"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </Grid>
+              </Border>
+
+              <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{StaticResource Bg}"/>
+
+              <!-- Live Image / Text / Hex File Preview -->
+              <controls:FilePreviewControl x:Name="FsPreviewControl" Grid.Column="2"/>
+            </Grid>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 4: RAW SIGNATURE CARVER -->
+        <TabItem Header="Signature Carver">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="265"/>
+              <ColumnDefinition Width="10"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Signature Selection & Options -->
+            <Border Grid.Column="0" Style="{StaticResource CyberCard}">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="CARVE TARGET SCOPE" Style="{StaticResource SectionHeader}"/>
+                <ComboBox x:Name="CarveScopeCombo" Grid.Row="1" Margin="0,0,0,10"/>
+
+                <StackPanel Grid.Row="2" Margin="0,0,0,6">
+                  <TextBlock Text="FILE SIGNATURES" Style="{StaticResource SectionHeader}"/>
+                  <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <Button Content="All" Padding="7,3" FontSize="10.5" Margin="0,0,4,4" Click="OnCarveSelectAllClick"/>
+                    <Button Content="None" Padding="7,3" FontSize="10.5" Margin="0,0,4,4" Click="OnCarveSelectNoneClick"/>
+                    <Button Content="Images" Padding="7,3" FontSize="10.5" Margin="0,0,4,4" Tag="Image" Click="OnCarveSelectCategoryClick"/>
+                    <Button Content="Docs" Padding="7,3" FontSize="10.5" Margin="0,0,4,4" Tag="Document" Click="OnCarveSelectCategoryClick"/>
+                    <Button Content="Archives" Padding="7,3" FontSize="10.5" Margin="0,0,4,4" Tag="Archive" Click="OnCarveSelectCategoryClick"/>
+                    <Button Content="Media" Padding="7,3" FontSize="10.5" Margin="0,0,0,4" Tag="Media" Click="OnCarveSelectCategoryClick"/>
+                  </WrapPanel>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl x:Name="SignatureListControl">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,3"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="4" Margin="0,10,0,0">
+                  <CheckBox x:Name="CarveSectorAlignedCheck" Content="Sector-aligned scan (faster)" IsChecked="True" Margin="0,0,0,6"/>
+                  <CheckBox x:Name="CarveSkipInteriorCheck" Content="Skip interior of carved files" IsChecked="True" Margin="0,0,0,8"/>
+                  <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="Max file size (MiB):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11"/>
+                    <TextBox x:Name="CarveMaxMbBox" Text="256" Width="70" DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                  </DockPanel>
+                  <Button x:Name="StartCarveButton" Content="▶ Start Signature Carve" Style="{StaticResource PrimaryButton}"
+                          Margin="0,0,0,6" Click="OnStartCarveClick"/>
+                  <Button x:Name="StopCarveButton" Content="■ Stop Scan" Style="{StaticResource DangerButton}"
+                          IsEnabled="False" Click="OnStopCarveClick"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <!-- Right Carved Results + Live Image/Text/Hex Preview -->
+            <Grid Grid.Column="2">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="1.35*"/>
+                <RowDefinition Height="6"/>
+                <RowDefinition Height="1.0*" MinHeight="180"/>
+              </Grid.RowDefinitions>
+
+              <Border Grid.Row="0" Style="{StaticResource CyberCard}" Padding="10,8" Margin="0,0,0,8">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <TextBlock x:Name="CarveStatusText" Text="Ready to carve raw signatures (read-only)"
+                               VerticalAlignment="Center" Foreground="{StaticResource Cyan}" FontWeight="SemiBold"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                      <Button x:Name="ExtractCarvedSelectedButton" Content="Extract Selected..." Style="{StaticResource PrimaryButton}"
+                              IsEnabled="False" Margin="0,0,8,0" Click="OnExtractCarvedSelectedClick"/>
+                      <Button x:Name="ExtractCarvedAllButton" Content="Extract All..." Style="{StaticResource PurpleButton}"
+                              IsEnabled="False" Click="OnExtractCarvedAllClick"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <ProgressBar x:Name="CarveProgressBar" Grid.Row="1" Minimum="0" Maximum="100" Value="0"/>
+                </Grid>
+              </Border>
+
+              <DataGrid x:Name="CarvedGrid" Grid.Row="1" SelectionMode="Extended"
+                        SelectionChanged="OnCarvedSelectionChanged">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="52"/>
+                  <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="88"/>
+                  <DataGridTextColumn Header="Detected Type" Binding="{Binding TypeName}" Width="185"/>
+                  <DataGridTextColumn Header="Suggested File Name" Binding="{Binding SuggestedName}" Width="175" FontFamily="Consolas"/>
+                  <DataGridTextColumn Header="Offset (Hex)" Binding="{Binding OffsetHex}" Width="120" FontFamily="Consolas"/>
+                  <DataGridTextColumn Header="Start LBA" Binding="{Binding StartLba}" Width="110" FontFamily="Consolas"/>
+                  <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="95"/>
+                  <DataGridTextColumn Header="Length" Binding="{Binding Precision}" Width="*"/>
+                </DataGrid.Columns>
+              </DataGrid>
+
+              <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="{StaticResource Bg}"/>
+
+              <controls:FilePreviewControl x:Name="CarvePreviewControl" Grid.Row="3"/>
+            </Grid>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 5: RAW HEX INSPECTOR -->
+        <TabItem Header="Raw Hex Inspector">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource CyberCard}" Padding="10,8" Margin="0,0,0,8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                  <TextBlock Text="LBA (dec or 0x hex):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11.5" Margin="0,0,6,0"/>
+                  <TextBox x:Name="HexLbaBox" Text="0" Width="135" FontFamily="Consolas" Margin="0,0,6,0" KeyDown="OnHexLbaKeyDown"/>
+                  <Button Content="Read" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Click="OnHexReadClick"/>
+
+                  <Button Content="◀◀ -64" Padding="8,5" Margin="0,0,4,0" Tag="-64" Click="OnHexStepClick"/>
+                  <Button Content="◀ -1" Padding="8,5" Margin="0,0,4,0" Tag="-1" Click="OnHexStepClick"/>
+                  <Button Content="+1 ▶" Padding="8,5" Margin="0,0,4,0" Tag="1" Click="OnHexStepClick"/>
+                  <Button Content="+64 ▶▶" Padding="8,5" Margin="0,0,12,0" Tag="64" Click="OnHexStepClick"/>
+
+                  <Button Content="MBR (0)" Padding="8,5" Margin="0,0,4,0" Click="OnHexJumpMbrClick"/>
+                  <Button Content="GPT (1)" Padding="8,5" Margin="0,0,4,0" Click="OnHexJumpGptClick"/>
+                  <Button Content="Last LBA" Padding="8,5" Margin="0,0,12,0" Click="OnHexJumpLastClick"/>
+
+                  <TextBlock Text="Sectors:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11.5" Margin="0,0,6,0"/>
+                  <ComboBox x:Name="HexSectorCountCombo" Width="62" SelectedIndex="0" SelectionChanged="OnHexSectorCountChanged">
+                    <ComboBoxItem Content="1" Tag="1"/>
+                    <ComboBoxItem Content="2" Tag="2"/>
+                    <ComboBoxItem Content="4" Tag="4"/>
+                    <ComboBoxItem Content="8" Tag="8"/>
+                  </ComboBox>
+                </WrapPanel>
+
+                <TextBlock x:Name="HexInfoText" Grid.Row="1" Text="Select a drive or image to inspect raw sectors."
+                           FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource Purple}"/>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource CyberCard}" Padding="8">
+              <TextBox x:Name="HexDumpBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12.5"
+                       Foreground="#C9F2FF" Background="{StaticResource ConsoleBg}"
+                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                       VerticalContentAlignment="Top" TextWrapping="NoWrap"/>
+            </Border>
+          </Grid>
+        </TabItem>
+
+        <!-- ======================================================== TAB 6: PHASE 3 REPAIR & WRITE LAB (ISOLATED & LOCKED) -->
+        <TabItem Header="⚠ Repair &amp; Write Lab">
+          <controls:RepairLabView x:Name="RepairLab"/>
+        </TabItem>
+
+      </TabControl>
+    </Grid>
+
+    <!-- ============================================================ BOTTOM STATUS BAR -->
+    <Border Grid.Row="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource BorderBrushDark}"
+            BorderThickness="0,1,0,0" Padding="14,5">
+      <DockPanel>
+        <TextBlock x:Name="StatusText" Text="Ready — SpectraDiskManager v1.0.0-beta.1 (BETA • strictly read-only forensic core + locked Repair Lab)"
+                   Foreground="{StaticResource Text}" FontSize="11.5"/>
+        <TextBlock Text="Biohazard Corp  •  v1.0.0-beta.1 (BETA)  •  .NET 8  •  PerMonitorV2" DockPanel.Dock="Right"
+                   HorizontalAlignment="Right" Foreground="{StaticResource Muted}" FontSize="11"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

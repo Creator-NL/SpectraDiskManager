@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>SpectraDiskManager.App</RootNamespace>
+    <AssemblyName>SpectraDiskManager</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- WPF apps require PerMonitorV2 in app.manifest; suppress the WinForms duplicate-DPI notice. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WPF and WinForms both define Application/MessageBox/etc. Keep WPF as the unqualified default. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SpectraDiskManager.Core\SpectraDiskManager.Core.csproj" />
+    <ProjectReference Include="..\SpectraDiskManager.Platform.Windows\SpectraDiskManager.Platform.Windows.csproj" />
+    <ProjectReference Include="..\SpectraDiskManager.Repair\SpectraDiskManager.Repair.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Strictly isolated Phase 3 write/repair module.
+    Never referenced by SpectraDiskManager.Core or SpectraDiskManager.Platform.Windows.
+    All physical-disk writes enforce OS system-disk hard blocks and volume lock/dismount.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SpectraDiskManager.Repair</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SpectraDiskManager.Core\SpectraDiskManager.Core.csproj" />
+    <ProjectReference Include="..\SpectraDiskManager.Platform.Windows\SpectraDiskManager.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SpectraDiskManager.Tests" />
+  </ItemGroup>
+</Project>

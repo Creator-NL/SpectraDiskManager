@@ -1,0 +1,248 @@
+<UserControl x:Class="SpectraDiskManager.App.Controls.RepairLabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- ============================================================ SAFETY INTERLOCK BANNER -->
+    <Border x:Name="InterlockBanner" Grid.Row="0" Background="#1D1224" BorderBrush="{StaticResource Amber}"
+            BorderThickness="1.5" CornerRadius="6" Padding="12,9" Margin="0,0,0,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="CreateDamagedGptTestButton" Content="Create Damaged-GPT Test Image" Margin="0,0,8,0"
+                  ToolTip="Creates a safe 16 MiB .img with a wiped Primary GPT and intact Backup GPT so you can test Dry-Run Diff, GPT Restore, and Rollback without touching any real disk."
+                  Click="OnCreateDamagedGptTestClick"/>
+          <Button x:Name="ToggleUnlockButton" Content="🔓 Unlock Repair Lab" Style="{StaticResource DangerButton}"
+                  Click="OnToggleUnlockClick"/>
+        </StackPanel>
+
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="InterlockTitleText" Text="🔒 PHASE 3 REPAIR &amp; WRITE LAB — LOCKED (READ-ONLY SAFE)"
+                       Foreground="{StaticResource Amber}" FontWeight="Bold" FontSize="13"/>
+          </StackPanel>
+          <TextBlock x:Name="InterlockDetailText"
+                     Text="Isolated from read-only forensic workflows. OS System Disks are permanently hard-blocked. Unlock only for a verified non-system target or .img file."
+                     Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ============================================================ 4 PHASE 3 SUB-WORKFLOWS -->
+    <TabControl Grid.Row="1">
+
+      <!-- SUB-TAB A: PARTITION TABLE REPAIR (DRY-RUN DIFF + AUTO-BACKUP + ROLLBACK) -->
+      <TabItem Header="Partition Table Repair (Diff Preview)">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource CyberCard}" Padding="10,8" Margin="0,0,0,8">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="PlanRestoreGptButton" Content="Preview Primary GPT Restore (from Backup)" Style="{StaticResource PrimaryButton}"
+                      Margin="0,0,8,4" Click="OnPlanRestoreGptClick"/>
+              <Button x:Name="PlanRebuildGptButton" Content="Preview Rebuild GPT (from Recovered)" Style="{StaticResource PurpleButton}"
+                      Margin="0,0,8,4" Click="OnPlanRebuildGptClick"/>
+              <Button x:Name="PlanRebuildMbrButton" Content="Preview Rebuild MBR"
+                      Margin="0,0,12,4" Click="OnPlanRebuildMbrClick"/>
+              <Button x:Name="ExecuteRepairPlanButton" Content="⚠ Execute Plan (Auto-Backup)" Style="{StaticResource DangerButton}"
+                      IsEnabled="False" Margin="0,0,8,4" Click="OnExecuteRepairPlanClick"/>
+              <Button x:Name="RollbackBackupButton" Content="↩ Rollback from .bak..."
+                      IsEnabled="False" Margin="0,0,0,4" Click="OnRollbackBackupClick"/>
+            </WrapPanel>
+          </Border>
+
+          <Border Grid.Row="1" Style="{StaticResource CyberCard}" Padding="8">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Text="NON-DESTRUCTIVE DRY-RUN SECTOR DIFF PREVIEW (NOTHING IS WRITTEN UNTIL YOU EXECUTE &amp; CONFIRM)"
+                         Style="{StaticResource SectionHeader}"/>
+              <TextBox x:Name="RepairDiffBox" Grid.Row="1" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5"
+                       Foreground="{StaticResource Cyan}" Background="{StaticResource ConsoleBg}"
+                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                       VerticalContentAlignment="Top" TextWrapping="NoWrap"
+                       Text="Click a Preview button above to inspect exact sector-by-sector byte diffs before any write occurs."/>
+            </Grid>
+          </Border>
+
+          <TextBlock x:Name="RepairStatusText" Grid.Row="2" Text="No repair plan generated yet."
+                     Foreground="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0"/>
+        </Grid>
+      </TabItem>
+
+      <!-- SUB-TAB B: FAKE-CAPACITY USB / SD TESTER -->
+      <TabItem Header="Fake-Capacity USB / SD Tester">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource CyberCard}" Margin="0,0,0,8">
+            <DockPanel>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Test Mode:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,8,0"/>
+                <ComboBox x:Name="CapacityModeCombo" Width="260" SelectedIndex="0" Margin="0,0,12,0">
+                  <ComboBoxItem Content="Quick Probe (Fast — Seconds, Detects Wrap-Around)" Tag="Quick"/>
+                  <ComboBoxItem Content="Full Surface Verify (Thorough H2testw-style)" Tag="Full"/>
+                </ComboBox>
+                <Button x:Name="StartCapacityTestButton" Content="▶ Start Destructive Capacity Test" Style="{StaticResource DangerButton}"
+                        IsEnabled="False" Margin="0,0,8,0" Click="OnStartCapacityTestClick"/>
+                <Button x:Name="StopCapacityTestButton" Content="■ Stop" IsEnabled="False" Click="OnStopCapacityTestClick"/>
+              </StackPanel>
+              <TextBlock Text="WARNING: Overwrites data on target drive!" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                         VerticalAlignment="Center" Foreground="{StaticResource Red}" FontWeight="SemiBold" FontSize="11.5"/>
+            </DockPanel>
+          </Border>
+
+          <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <UniformGrid Grid.Row="0" Columns="5" Margin="0,0,0,6">
+              <Border x:Name="CapVerdictCard" Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="VERDICT" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="CapVerdictText" Text="IDLE" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="EST. REAL CAPACITY" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="CapRealText" Text="-" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Cyan}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="WRITE / READ SPEED" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="CapSpeedText" Text="-- / --" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource Green}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource StatCard}" Margin="0,0,6,0">
+                <StackPanel>
+                  <TextBlock Text="WRAPPED (FAKE) SECTORS" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="CapWrappedText" Text="0" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Red}"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource StatCard}">
+                <StackPanel>
+                  <TextBlock Text="CORRUPT / I/O ERRORS" Style="{StaticResource MutedLabel}"/>
+                  <TextBlock x:Name="CapCorruptText" Text="0 / 0" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Amber}"/>
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+            <ProgressBar x:Name="CapacityProgressBar" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Height="10"/>
+          </Grid>
+
+          <Border Grid.Row="2" Style="{StaticResource CyberCard}" Padding="10">
+            <TextBox x:Name="CapacityLogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5"
+                     Foreground="{StaticResource Text}" Background="{StaticResource ConsoleBg}"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" TextWrapping="Wrap"
+                     Text="Detects counterfeit USB sticks &amp; SD cards whose firmware reports inflated capacity (e.g. 128 GB / 1 TB) while silently wrapping or dropping writes beyond the real NAND size.&#x0a;&#x0a;Unlock the Repair Lab above and select a removable drive or test .img to run."/>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- SUB-TAB C: IMAGE-TO-DISK CLONER -->
+      <TabItem Header="Image-to-Disk Cloner">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource CyberCard}" Margin="0,0,0,8">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="135"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Source Image (.img/.dd):" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11.5"/>
+                <TextBox x:Name="CloneSourceBox" Grid.Column="1" Margin="0,0,6,0" FontFamily="Consolas"/>
+                <Button Grid.Column="2" Content="Browse..." Click="OnBrowseCloneSourceClick"/>
+              </Grid>
+              <DockPanel Grid.Row="1">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <CheckBox x:Name="CloneVerifyShaCheck" Content="Verify SHA-256 Read-Back (Recommended)" IsChecked="True" Margin="0,0,14,0"/>
+                  <CheckBox x:Name="CloneAllowTruncateCheck" Content="Allow Truncate if Target Smaller" IsChecked="False" Margin="0,0,14,0"/>
+                  <Button x:Name="StartCloneButton" Content="▶ Clone Image to Selected Target" Style="{StaticResource DangerButton}"
+                          IsEnabled="False" Margin="0,0,8,0" Click="OnStartCloneClick"/>
+                  <Button x:Name="StopCloneButton" Content="■ Stop" IsEnabled="False" Click="OnStopCloneClick"/>
+                </StackPanel>
+                <TextBlock x:Name="ClonePhaseText" Text="Idle" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                           VerticalAlignment="Center" Foreground="{StaticResource Cyan}" FontWeight="SemiBold"/>
+              </DockPanel>
+            </Grid>
+          </Border>
+
+          <ProgressBar x:Name="CloneProgressBar" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Height="10" Margin="0,0,0,8"/>
+
+          <Border Grid.Row="2" Style="{StaticResource CyberCard}" Padding="10">
+            <TextBox x:Name="CloneLogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5"
+                     Foreground="{StaticResource Text}" Background="{StaticResource ConsoleBg}"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" TextWrapping="Wrap"
+                     Text="Writes a rescued .img / .dd image onto a healthy replacement physical drive (or target image file) and optionally verifies a byte-for-byte SHA-256 match."/>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- SUB-TAB D: SECURE WIPE / HEADER RESET -->
+      <TabItem Header="Secure Wipe &amp; Header Reset">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource CyberCard}" Margin="0,0,0,8">
+            <DockPanel>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Wipe Mode:" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,8,0"/>
+                <ComboBox x:Name="WipeModeCombo" Width="320" SelectedIndex="0" Margin="0,0,12,0">
+                  <ComboBoxItem Content="Quick Header Reset (Zero first &amp; last 2 MiB — MBR/GPT)" Tag="QuickHeader"/>
+                  <ComboBoxItem Content="Full Zero-Fill (0x00 across entire drive)" Tag="FullZero"/>
+                  <ComboBoxItem Content="Full Zero-Fill + Read-Back Verification" Tag="ZeroVerify"/>
+                  <ComboBoxItem Content="Full Random Sanitize (CSPRNG)" Tag="FullRandom"/>
+                </ComboBox>
+                <Button x:Name="StartWipeButton" Content="⚠ Start Wipe on Selected Target" Style="{StaticResource DangerButton}"
+                        IsEnabled="False" Margin="0,0,8,0" Click="OnStartWipeClick"/>
+                <Button x:Name="StopWipeButton" Content="■ Stop" IsEnabled="False" Click="OnStopWipeClick"/>
+              </StackPanel>
+              <TextBlock x:Name="WipePhaseText" Text="Idle" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                         VerticalAlignment="Center" Foreground="{StaticResource Cyan}" FontWeight="SemiBold"/>
+            </DockPanel>
+          </Border>
+
+          <ProgressBar x:Name="WipeProgressBar" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Height="10" Margin="0,0,0,8"/>
+
+          <Border Grid.Row="2" Style="{StaticResource CyberCard}" Padding="10">
+            <TextBox x:Name="WipeLogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5"
+                     Foreground="{StaticResource Text}" Background="{StaticResource ConsoleBg}"
+                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" TextWrapping="Wrap"
+                     Text="Quick Header Reset cleanly erases corrupted MBR/GPT headers so Windows Disk Management treats the drive as fresh uninitialized media.&#x0a;Full Zero-Fill / Random Sanitize permanently erases every sector on non-system media."/>
+          </Border>
+        </Grid>
+      </TabItem>
+
+    </TabControl>
+  </Grid>
+</UserControl>

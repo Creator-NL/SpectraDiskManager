@@ -1,0 +1,29 @@
+# Build output & release artifacts
+bin/
+obj/
+publish/
+installer/output/
+
+# Visual Studio / IDEs
+.vs/
+.vscode/
+*.user
+*.suo
+*.pdb
+
+# Test results
+TestResults/
+*.trx
+coverage*.xml
+
+# Disk images, rescue maps, metadata backups & local secrets - never commit
+*.img
+*.dd
+*.raw
+*.map
+*.map.tmp
+*.bak
+*.sha256
+*.db
+carved/
+token.txt

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-agnostic engine: models, parsers, imager, carver. No P/Invoke, no Windows APIs. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SpectraDiskManager.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SpectraDiskManager.Tests" />
+  </ItemGroup>
+</Project>

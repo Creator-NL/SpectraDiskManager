@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions, bench stories & show and tell
+    url: https://github.com/Creator-NL/SpectraDiskManager/discussions
+    about: Ask a question, share a drive/USB recovery story, or discuss ideas. Use Issues for bugs and concrete feature requests.
+  - name: Security vulnerability
+    url: https://github.com/Creator-NL/SpectraDiskManager/blob/main/SECURITY.md
+    about: Please report security or data-safety vulnerabilities privately, not as a public issue.
